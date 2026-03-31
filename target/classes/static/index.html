@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecurBank — Banking System</title>
+<style>
+  :root {
+    --navy: #0d1b3e; --gold: #c9a84c; --green: #1a7a4a; --red: #b03a2e;
+    --bg: #f4f1eb; --card: #ffffff; --border: #e0dbd0; --text: #1a1a2e; --text2: #6b6b80;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  nav { background: var(--navy); padding: 14px 32px; display: flex; align-items: center; gap: 12px; }
+  nav h1 { color: white; font-size: 20px; font-weight: 700; }
+  nav span { font-size: 11px; color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.08);
+             padding: 3px 10px; border-radius: 20px; letter-spacing: 0.08em; }
+
+  /* LAYOUT */
+  .layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 52px); }
+  aside { background: var(--navy); padding: 24px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-btn { width: 100%; text-align: left; padding: 10px 14px; border-radius: 8px; border: none;
+             background: none; color: rgba(255,255,255,0.5); font-size: 13.5px; cursor: pointer;
+             transition: all 0.15s; display: flex; align-items: center; gap: 9px; }
+  .nav-btn:hover, .nav-btn.active { background: rgba(255,255,255,0.09); color: white; }
+  main { padding: 28px 32px; }
+
+  /* CARDS */
+  .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+          box-shadow: 0 1px 4px rgba(0,0,0,0.05); margin-bottom: 20px; overflow: hidden; }
+  .card-header { padding: 16px 22px; border-bottom: 1px solid var(--border); display: flex;
+                 align-items: center; justify-content: space-between; }
+  .card-header h2 { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 22px; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; }
+  input, select { padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+                  font-size: 14px; color: var(--text); background: white; outline: none; transition: border 0.15s; }
+  input:focus, select:focus { border-color: var(--navy); }
+
+  /* BUTTONS */
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; font-size: 13.5px; font-weight: 600;
+         cursor: pointer; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--navy); color: white; }
+  .btn-green   { background: #e8f5ee; color: var(--green); border: 1.5px solid #b7dfc9; }
+  .btn-red     { background: #fdf0ee; color: var(--red);   border: 1.5px solid #f0c4be; }
+  .btn-gold    { background: var(--gold); color: white; }
+  .btn-sm      { padding: 5px 12px; font-size: 12.5px; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--text2);
+       text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 14px;
+       border-bottom: 1px solid var(--border); background: #faf9f7; }
+  td { padding: 12px 14px; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #faf9f7; cursor: pointer; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .badge-savings { background: #e8f5ee; color: var(--green); }
+  .badge-current { background: #eef0fa; color: #2c3e8c; }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 10px;
+           font-size: 13.5px; font-weight: 600; display: none; z-index: 999; max-width: 320px; }
+  #toast.success { background: #e8f5ee; color: var(--green); border: 1px solid #b7dfc9; }
+  #toast.error   { background: #fdf0ee; color: var(--red);   border: 1px solid #f0c4be; }
+
+  /* THREAD RESULT */
+  #threadOutput { background: #0d1b3e; color: #a8e6cf; font-family: monospace; font-size: 13px;
+                  padding: 18px; border-radius: 10px; white-space: pre-line; line-height: 1.8;
+                  display: none; margin-top: 16px; }
+
+  /* HISTORY */
+  .tx-item { display: flex; align-items: center; gap: 12px; padding: 10px 0;
+             border-bottom: 1px solid var(--border); }
+  .tx-item:last-child { border-bottom: none; }
+  .tx-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center;
+             justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .tx-credit { background: #e8f5ee; color: var(--green); }
+  .tx-debit  { background: #fdf0ee; color: var(--red); }
+  .tx-system { background: #f0f0f5; color: var(--text2); }
+
+  /* PAGE SECTIONS */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* STAT CARDS */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+  .stat { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 18px 20px; }
+  .stat p:first-child { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase;
+                        letter-spacing: 0.06em; margin-bottom: 8px; }
+  .stat .val { font-size: 24px; font-weight: 700; color: var(--navy); }
+
+  .empty { text-align: center; padding: 40px; color: var(--text2); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <h1>🏛 SecurBank</h1>
+  <span>Multi-Threaded Banking System</span>
+</nav>
+
+<div class="layout">
+  <aside>
+    <button class="nav-btn active" onclick="showPage('overview')">📊 Overview</button>
+    <button class="nav-btn" onclick="showPage('accounts')">🏦 All Accounts</button>
+    <button class="nav-btn" onclick="showPage('create')">➕ Create Account</button>
+    <button class="nav-btn" onclick="showPage('transactions')">💸 Transactions</button>
+    <button class="nav-btn" onclick="showPage('history')">📋 History</button>
+    <button class="nav-btn" onclick="showPage('thread')">🔥 Thread Demo</button>
+  </aside>
+
+  <main>
+
+    <!-- OVERVIEW -->
+    <div class="page active" id="page-overview">
+      <div class="stats">
+        <div class="stat"><p>Total Accounts</p><div class="val" id="stat-count">0</div></div>
+        <div class="stat"><p>Total Assets</p><div class="val" id="stat-total">₹0</div></div>
+        <div class="stat"><p>Avg. Balance</p><div class="val" id="stat-avg">₹0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Recent Accounts</h2>
+          <button class="btn btn-primary btn-sm" onclick="loadAccounts(); showPage('accounts')">View All</button>
+        </div>
+        <table><thead><tr><th>Account ID</th><th>Owner</th><th>Type</th><th>Balance</th></tr></thead>
+          <tbody id="overview-table"><tr><td colspan="4" class="empty">No accounts yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALL ACCOUNTS -->
+    <div class="page" id="page-accounts">
+      <div class="card">
+        <div class="card-header"><h2>All Accounts</h2>
+          <button class="btn btn-primary btn-sm" onclick="loadAccounts()">🔄 Refresh</button>
+        </div>
+        <table><thead><tr><th>Account ID</th><th>Owner</th><th>Type</th><th>Balance</th><th>Actions</th></tr></thead>
+          <tbody id="accounts-table"><tr><td colspan="5" class="empty">No accounts yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CREATE ACCOUNT -->
+    <div class="page" id="page-create">
+      <div class="card">
+        <div class="card-header"><h2>Create New Account</h2></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Account ID</label>
+              <input id="c-id" placeholder="e.g. ACC003"/>
+            </div>
+            <div class="form-group">
+              <label>Owner Name</label>
+              <input id="c-name" placeholder="e.g. Rahul Sharma"/>
+            </div>
+            <div class="form-group">
+              <label>Initial Balance (₹)</label>
+              <input id="c-bal" type="number" placeholder="10000"/>
+            </div>
+            <div class="form-group">
+              <label>Account Type</label>
+              <select id="c-type" onchange="toggleOverdraft()">
+                <option value="Savings">Savings (4% interest)</option>
+                <option value="Current">Current (overdraft allowed)</option>
+              </select>
+            </div>
+            <div class="form-group" id="overdraft-group" style="display:none">
+              <label>Overdraft Limit (₹)</label>
+              <input id="c-overdraft" type="number" placeholder="5000"/>
+            </div>
+            <div class="form-group full" style="margin-top:6px">
+              <button class="btn btn-primary" onclick="createAccount()">Create Account</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="page" id="page-transactions">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+        <!-- DEPOSIT -->
+        <div class="card">
+          <div class="card-header"><h2>💚 Deposit</h2></div>
+          <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="form-group"><label>Account ID</label><input id="d-id" placeholder="ACC001"/></div>
+            <div class="form-group"><label>Amount (₹)</label><input id="d-amt" type="number" placeholder="1000"/></div>
+            <button class="btn btn-green" onclick="doDeposit()">Deposit Money</button>
+          </div>
+        </div>
+        <!-- WITHDRAW -->
+        <div class="card">
+          <div class="card-header"><h2>❤️ Withdraw</h2></div>
+          <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="form-group"><label>Account ID</label><input id="w-id" placeholder="ACC001"/></div>
+            <div class="form-group"><label>Amount (₹)</label><input id="w-amt" type="number" placeholder="500"/></div>
+            <button class="btn btn-red" onclick="doWithdraw()">Withdraw Money</button>
+          </div>
+        </div>
+      </div>
+      <!-- INTEREST -->
+      <div class="card">
+        <div class="card-header"><h2>✨ Apply Interest (Savings Accounts)</h2></div>
+        <div class="card-body" style="display:flex; gap:12px; align-items:flex-end;">
+          <div class="form-group" style="flex:1"><label>Account ID</label><input id="i-id" placeholder="ACC001"/></div>
+          <button class="btn btn-gold" onclick="applyInterest()">Apply 4% Interest</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="card">
+        <div class="card-header"><h2>Transaction History</h2></div>
+        <div class="card-body">
+          <div style="display:flex; gap:10px; margin-bottom:18px;">
+            <input id="h-id" placeholder="Enter Account ID" style="flex:1; padding:9px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:14px;"/>
+            <button class="btn btn-primary" onclick="loadHistory()">Load History</button>
+          </div>
+          <div id="history-list"><p class="empty">Enter an account ID to view history.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THREAD DEMO -->
+    <div class="page" id="page-thread">
+      <div class="card">
+        <div class="card-header"><h2>🔥 Multi-Thread Simulation</h2></div>
+        <div class="card-body">
+          <p style="font-size:14px; color:var(--text2); margin-bottom:16px; line-height:1.7;">
+            Simulates <strong>5 concurrent users</strong> (Alice, Bob, Charlie, Dave, Eve) all accessing
+            the same account simultaneously. The <code>synchronized</code> keyword ensures thread safety —
+            no race conditions, no data corruption.
+          </p>
+          <div style="display:flex; gap:10px; align-items:flex-end;">
+            <div class="form-group" style="flex:1"><label>Account ID to stress test</label>
+              <input id="t-id" placeholder="ACC001" value="ACC001"/>
+            </div>
+            <button class="btn btn-primary" onclick="runThreadDemo()" id="thread-btn">▶ Run Demo</button>
+          </div>
+          <div id="threadOutput"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>📖 How Thread Synchronization Works</h2></div>
+        <div class="card-body">
+          <div style="background:#f8f7f4; border-radius:8px; padding:14px 16px; font-size:13.5px; line-height:1.8; color:var(--text2);">
+            <p>• <strong>Runnable</strong> — Each bank user is a <code>BankUser implements Runnable</code> thread</p>
+            <p>• <strong>synchronized</strong> — deposit() and withdraw() are synchronized so only one thread runs at a time</p>
+            <p>• <strong>ExecutorService</strong> — manages a pool of 5 threads running concurrently</p>
+            <p>• <strong>File Logging</strong> — every transaction is written to <code>transactions.log</code></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = '/api/bank';
+
+  // ── NAVIGATION ──────────────────────────────────
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    event.target.classList.add('active');
+    if (name === 'overview' || name === 'accounts') loadAccounts();
+  }
+
+  // ── TOAST ────────────────────────────────────────
+  function toast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'success' ? '✓ ' : '⚠ ') + msg;
+    t.className = type; t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 4000);
+  }
+
+  // ── LOAD ACCOUNTS ────────────────────────────────
+  async function loadAccounts() {
+    const res  = await fetch(API + '/accounts');
+    const data = await res.json();
+
+    // Overview stats
+    const total = data.reduce((s, a) => s + a.balance, 0);
+    document.getElementById('stat-count').textContent = data.length;
+    document.getElementById('stat-total').textContent = '₹' + total.toLocaleString('en-IN');
+    document.getElementById('stat-avg').textContent   = data.length
+        ? '₹' + Math.round(total / data.length).toLocaleString('en-IN') : '₹0';
+
+    // Overview table (last 5)
+    const ot = document.getElementById('overview-table');
+    ot.innerHTML = data.length === 0
+      ? '<tr><td colspan="4" class="empty">No accounts yet. Create one!</td></tr>'
+      : data.slice(-5).map(a => `
+          <tr>
+            <td><code>${a.accountId}</code></td>
+            <td>${a.ownerName}</td>
+            <td><span class="badge badge-${a.accountType.toLowerCase()}">${a.accountType}</span></td>
+            <td><strong>₹${a.balance.toLocaleString('en-IN')}</strong></td>
+          </tr>`).join('');
+
+    // All accounts table
+    const at = document.getElementById('accounts-table');
+    at.innerHTML = data.length === 0
+      ? '<tr><td colspan="5" class="empty">No accounts yet.</td></tr>'
+      : data.map(a => `
+          <tr>
+            <td><code>${a.accountId}</code></td>
+            <td>${a.ownerName}</td>
+            <td><span class="badge badge-${a.accountType.toLowerCase()}">${a.accountType}</span></td>
+            <td><strong>₹${a.balance.toLocaleString('en-IN')}</strong></td>
+            <td style="display:flex; gap:6px;">
+              <button class="btn btn-green btn-sm" onclick="quickDeposit('${a.accountId}')">Deposit</button>
+              <button class="btn btn-red btn-sm"   onclick="quickWithdraw('${a.accountId}')">Withdraw</button>
+            </td>
+          </tr>`).join('');
+  }
+
+  // ── CREATE ACCOUNT ───────────────────────────────
+  async function createAccount() {
+    const id   = document.getElementById('c-id').value.trim();
+    const name = document.getElementById('c-name').value.trim();
+    const bal  = document.getElementById('c-bal').value;
+    const type = document.getElementById('c-type').value;
+    const od   = document.getElementById('c-overdraft').value || 0;
+    if (!id || !name || !bal) { toast('Please fill all fields.', 'error'); return; }
+    const res  = await fetch(API + '/create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId: id, ownerName: name, initialBalance: Number(bal), type, overdraftLimit: Number(od) })
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+    toast('Account ' + id + ' created successfully!');
+    ['c-id','c-name','c-bal','c-overdraft'].forEach(i => document.getElementById(i).value = '');
+    loadAccounts();
+  }
+
+  // ── DEPOSIT ──────────────────────────────────────
+  async function doDeposit() {
+    const id  = document.getElementById('d-id').value.trim();
+    const amt = document.getElementById('d-amt').value;
+    if (!id || !amt) { toast('Fill Account ID and Amount.', 'error'); return; }
+    const res  = await fetch(API + '/' + id + '/deposit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: Number(amt) })
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+    toast('Deposited ₹' + amt + ' | New Balance: ₹' + data.newBalance.toLocaleString('en-IN'));
+    document.getElementById('d-amt').value = '';
+  }
+
+  // ── WITHDRAW ─────────────────────────────────────
+  async function doWithdraw() {
+    const id  = document.getElementById('w-id').value.trim();
+    const amt = document.getElementById('w-amt').value;
+    if (!id || !amt) { toast('Fill Account ID and Amount.', 'error'); return; }
+    const res  = await fetch(API + '/' + id + '/withdraw', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: Number(amt) })
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+    toast('Withdrew ₹' + amt + ' | New Balance: ₹' + data.newBalance.toLocaleString('en-IN'));
+    document.getElementById('w-amt').value = '';
+  }
+
+  // ── APPLY INTEREST ───────────────────────────────
+  async function applyInterest() {
+    const id = document.getElementById('i-id').value.trim();
+    if (!id) { toast('Enter Account ID.', 'error'); return; }
+    const res  = await fetch(API + '/' + id + '/interest', { method: 'POST' });
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+    toast(data.message);
+  }
+
+  // ── HISTORY ──────────────────────────────────────
+  async function loadHistory() {
+    const id = document.getElementById('h-id').value.trim();
+    if (!id) { toast('Enter Account ID.', 'error'); return; }
+    const res  = await fetch(API + '/' + id + '/history');
+    const data = await res.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+    const list = document.getElementById('history-list');
+    list.innerHTML = data.length === 0
+      ? '<p class="empty">No transactions yet.</p>'
+      : data.map(h => {
+          const isCredit = h.includes('Deposited') || h.includes('created') || h.includes('Interest');
+          const isDebit  = h.includes('Withdrew');
+          const cls = isCredit ? 'tx-credit' : isDebit ? 'tx-debit' : 'tx-system';
+          const icon = isCredit ? '↑' : isDebit ? '↓' : '·';
+          return `<div class="tx-item">
+            <div class="tx-icon ${cls}">${icon}</div>
+            <p style="font-size:13.5px">${h}</p>
+          </div>`;
+        }).join('');
+  }
+
+  // ── THREAD DEMO ──────────────────────────────────
+  async function runThreadDemo() {
+    const id  = document.getElementById('t-id').value.trim();
+    const btn = document.getElementById('thread-btn');
+    const out = document.getElementById('threadOutput');
+    if (!id) { toast('Enter Account ID.', 'error'); return; }
+    btn.textContent = '⏳ Running...'; btn.disabled = true;
+    out.style.display = 'none';
+    const res  = await fetch(API + '/' + id + '/thread-demo', { method: 'POST' });
+    const data = await res.json();
+    btn.textContent = '▶ Run Demo'; btn.disabled = false;
+    if (data.error) { toast(data.error, 'error'); return; }
+    out.textContent = data.result;
+    out.style.display = 'block';
+    loadAccounts();
+  }
+
+  // ── QUICK ACTIONS FROM TABLE ─────────────────────
+  function quickDeposit(id) {
+    document.getElementById('d-id').value = id;
+    document.querySelectorAll('.nav-btn')[3].click();
+  }
+  function quickWithdraw(id) {
+    document.getElementById('w-id').value = id;
+    document.querySelectorAll('.nav-btn')[3].click();
+  }
+
+  function toggleOverdraft() {
+    const show = document.getElementById('c-type').value === 'Current';
+    document.getElementById('overdraft-group').style.display = show ? 'flex' : 'none';
+  }
+
+  // Load on start
+  loadAccounts();
+</script>
+</body>
+</html>
